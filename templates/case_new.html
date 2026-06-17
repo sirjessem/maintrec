@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}New Case — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>New Case</h1>
+</div>
+
+{# -- Success Message after POST -- #}
+{% if created_case is defined and created_case %}
+<div class="alert alert--success">
+    <strong>Case {{ created_case.case_number }} created!</strong>
+    {% if message %} — {{ message }}{% endif %}
+    &nbsp;&nbsp;|&nbsp;&nbsp;<a href="/cases/{{ created_case.id }}">View case</a>
+</div>
+
+{# -- Analysis Results -- #}
+{% set analysis = analysis if analysis is defined else {} %}
+{% if analysis %}
+<div class="card">
+    <div class="card__title mb-2">Pattern Match Analysis</div>
+
+    {# Similar Cases #}
+    {% if analysis.similar_cases %}
+    <h4 style="font-size:14px; color:var(--text-light); margin-bottom:8px;">Similar Historical Cases</h4>
+    <div class="table-wrapper mb-2">
+        <table>
+            <thead><tr><th>#</th><th>Title</th><th>Similarity</th><th>Resolution Summary</th></tr></thead>
+            <tbody>
+            {% for sc in analysis.similar_cases %}
+                <tr>
+                    <td><a href="/cases/{{ sc.id }}">{{ sc.case_number }}</a></td>
+                    <td>{{ sc.title[:45] }}{% if sc.title|length > 45 %}…{% endif %}</td>
+                    <td style="min-width:120px;">
+                        <div class="similarity-bar-container">
+                            <div class="similarity-bar" style="width:{{ sc.similarity_pct|int }}%;"></div>
+                        </div>
+                        <span style="font-size:12px;color:var(--text-light);">{{ sc.similarity_pct|int }}%</span>
+                    </td>
+                    <td>{{ sc.resolution_summary[:80] if sc.resolution_summary else '—' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {# Matched Rules #}
+    {% if analysis.matched_rules %}
+    <h4 style="font-size:14px; color:var(--text-light); margin-bottom:8px;">Matched Knowledge Rules</h4>
+    {% for mr in analysis.matched_rules %}
+        <div class="rule-card">
+            <div class="rule-card__header">
+                <span class="rule-card__code">{{ mr.rule_code }}</span>
+                <span class="rule-card__confidence">{{ mr.confidence_score|int if mr.confidence_score else 0 }}% confidence</span>
+            </div>
+            <div class="rule-card__failure">{{ mr.failure_mode }}</div>
+            {% if mr.recommended_actions %}
+            <ul style="font-size:13px; color:var(--text); margin-top:6px;">
+                {% for action in mr.recommended_actions %}
+                    <li>{{ action|e }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    {% endfor %}
+    {% endif %}
+
+    {# Overall Recommendation #}
+    {% if analysis.overall_recommendation %}
+    <div class="recommendation-box mt-2">
+        <div class="recommendation-box__title">&#128161; Recommended Course of Action</div>
+        <p>{{ analysis.overall_recommendation }}</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+{% endif %}
+
+{# -- New Case Form -- #}
+<div class="card" style="max-width:900px;">
+    <form method="POST" action="/cases/new">
+        <div class="grid-2col">
+
+            {# Left Column #}
+            <div>
+                {# Asset Selection (grouped by site) #}
+                {% if sites and assets %}
+                <div class="form-group">
+                    <label for="asset_id">Asset *</label>
+                    <select id="asset_id" name="asset_id" required>
+                        <option value="">— Select Asset —</option>
+                        {% for s in sites %}
+                            {% if s.assets is defined and s.assets %}
+                            <optgroup label="{{ s.name }}">
+                                {% for a in s.assets %}
+                                    <option value="{{ a.id }}">{{ a.tag_name }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                {% elif assets %}
+                <div class="form-group">
+                    <label for="asset_id">Asset *</label>
+                    <select id="asset_id" name="asset_id" required>
+                        <option value="">— Select Asset —</option>
+                        {% for a in assets %}
+                            <option value="{{ a.id }}">{{ a.tag_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <div class="form-group">
+                    <label for="asset_id">Asset *</label>
+                    <input type="text" id="asset_id" name="asset_id" required placeholder="No assets configured yet">
+                </div>
+                {% endif %}
+
+                {# Title #}
+                <div class="form-group">
+                    <label for="title">Title *</label>
+                    <input type="text" id="title" name="title" required placeholder="Brief description of the issue">
+                </div>
+
+                {# Description #}
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" name="description" rows="4" placeholder="Detailed description of the problem…"></textarea>
+                </div>
+
+                {# Priority #}
+                <div class="form-group">
+                    <label for="priority">Priority</label>
+                    <select id="priority" name="priority">
+                        <option value="medium">Medium</option>
+                        <option value="low">Low</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                    </select>
+                </div>
+
+                {# Reported By #}
+                <div class="form-group">
+                    <label for="reported_by">Reported By</label>
+                    <input type="text" id="reported_by" name="reported_by" placeholder="Name of reporter">
+                </div>
+            </div>
+
+            {# Right Column — Symptoms #}
+            <div>
+                <h3 style="font-size:16px; margin-bottom:12px;">Symptoms</h3>
+
+                <div class="form-group">
+                    <label for="symptoms_text">Symptom Descriptions *</label>
+                    <textarea id="symptoms_text" name="symptoms_text" rows="4" placeholder="Enter symptoms separated by | pipe character&#10;e.g. Overheating at 95°C | Unusual vibration on bearing"></textarea>
+                    <span class="help-text">Separate multiple symptoms with the pipe character (|).</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="symptoms_tags">Symptom Tags</label>
+                    <textarea id="symptoms_tags" name="symptoms_tags" rows="3" placeholder="e.g. temp_high|vibration_abnormal"></textarea>
+                    <span class="help-text">Categorized tags for each symptom, same order, separated by |.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="symptom_severity">Symptom Severity</label>
+                    <select id="symptom_severity" name="symptom_severity">
+                        <option value="moderate">Moderate</option>
+                        <option value="minor">Minor</option>
+                        <option value="severe">Severe</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;">
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn--primary">Create Case</button>
+            <a href="/cases" class="btn btn--outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

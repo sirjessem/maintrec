@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Operations Dashboard</h1>
+</div>
+
+{# -- Stats Row -- #}
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card__number">{{ stats.total_cases }}</div>
+        <div class="stat-card__label">Total Cases</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__number">{{ stats.open_cases }}</div>
+        <div class="stat-card__label">Open Cases</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__number">{{ stats.resolved_cases }}</div>
+        <div class="stat-card__label">Resolved</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__number">{{ stats.avg_resolution_hours|round(1) if stats.avg_resolution_hours else '—' }}</div>
+        <div class="stat-card__label">Avg Resolution Hrs</div>
+    </div>
+</div>
+
+{# -- Two Column Layout -- #}
+<div class="grid-2col">
+
+    {# Recent Cases -- #}
+    <div class="card">
+        <div class="card__header">
+            <span class="card__title">Recent Cases</span>
+            <a href="/cases" class="btn btn--sm btn--outline">View All</a>
+        </div>
+        {% if stats.recent_cases %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Title</th>
+                        <th>Status</th>
+                        <th>Priority</th>
+                        <th>Reported</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for c in stats.recent_cases[:10] %}
+                    <tr>
+                        <td><a href="/cases/{{ c.id }}">{{ c.case_number }}</a></td>
+                        <td>{{ c.title[:40] }}{% if c.title|length > 40 %}…{% endif %}</td>
+                        <td><span class="badge badge--{{ c.status }}">{{ c.status }}</span></td>
+                        <td><span class="badge badge--{{ c.priority }}">{{ c.priority }}</span></td>
+                        <td>{{ c.reported_at }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p style="color: var(--text-light);">No cases yet.</p>
+        {% endif %}
+    </div>
+
+    {# Right Column -- #}
+    <div>
+        {# Quick Actions -- #}
+        <div class="card">
+            <div class="card__title mb-2">Quick Actions</div>
+            <div class="quick-actions">
+                <a href="/cases/new" class="btn btn--primary">+ New Case</a>
+                <a href="/import" class="btn btn--outline">Import CSV</a>
+                <a href="/knowledge/new" class="btn btn--outline">+ Knowledge Rule</a>
+            </div>
+        </div>
+
+        {# Priority Breakdown -- #}
+        {% if stats.by_priority %}
+        <div class="card">
+            <div class="card__title mb-2">Cases by Priority</div>
+            {% set total = stats.total_cases or 1 %}
+            {% for level in ['critical','high','medium','low'] %}
+                {% set cnt = stats.by_priority.get(level, 0) %}
+                {% if cnt > 0 %}
+                <div class="priority-chart-bar">
+                    <span class="priority-chart-bar__label badge badge--{{ level }}">{{ level }}</span>
+                    <div class="priority-chart-bar__track">
+                        <div class="priority-chart-bar__fill" style="width: {{ (cnt / total * 100)|round(1) }}%; background: {% if loop.index0 == 0 %}var(--danger){% elif loop.index0 == 1 %}var(--accent){% elif loop.index0 == 2 %}var(--warning){% else %}var(--success){% endif %};"></div>
+                    </div>
+                    <span class="priority-chart-bar__count">{{ cnt }}</span>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

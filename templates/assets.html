@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Assets — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Assets</h1>
+    <a href="/assets/new" class="btn btn--primary">+ Add Asset</a>
+</div>
+
+{# Filter Bar #}
+<form method="GET" action="/assets" class="filter-bar mb-3">
+    <input type="text" name="q" placeholder="Search assets…" value="{{ filters.get('q', '') if filters else '' }}" style="width:200px;">
+
+    {% if filter_sites is defined and filter_sites %}
+    <select name="site_id">
+        <option value="">All Sites</option>
+        {% for s in filter_sites %}
+            <option value="{{ s.id }}" {{ 'selected' if (filters.get('site_id') if filters else '') == s.id|string }}>
+                {{ s.name }}
+            </option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    {% if filter_asset_types is defined and filter_asset_types %}
+    <select name="asset_type_id">
+        <option value="">All Types</option>
+        {% for t in filter_asset_types %}
+            <option value="{{ t.id }}" {{ 'selected' if (filters.get('asset_type_id') if filters else '') == t.id|string }}>
+                {{ t.display_name }} ({{ t.code }})
+            </option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <select name="status">
+        <option value="">All Statuses</option>
+        <option value="active" {{ 'selected' if (filters.get('status') if filters else '') == 'active' }}>Active</option>
+        <option value="decommissioned" {{ 'selected' if (filters.get('status') if filters else '') == 'decommissioned' }}>Decommissioned</option>
+        <option value="under_repair" {{ 'selected' if (filters.get('status') if filters else '') == 'under_repair' }}>Under Repair</option>
+    </select>
+
+    <button type="submit" class="btn btn--sm btn--outline">Filter</button>
+</form>
+
+{% if assets %}
+<div class="card">
+    <div class="table-wrapper">
+        <table id="asset-table">
+            <thead>
+                <tr>
+                    <th>Tag Name</th>
+                    <th>Type</th>
+                    <th>Manufacturer</th>
+                    <th>Serial</th>
+                    <th>Status</th>
+                    <th>Cases</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for asset in assets %}
+                <tr>
+                    <td><a href="/assets/{{ asset.id }}">{{ asset.tag_name }}</a></td>
+                    <td>{{ asset.asset_type.display_name if asset.asset_type else '—' }}</td>
+                    <td>{{ asset.manufacturer.name if asset.manufacturer else '—' }}</td>
+                    <td>{{ asset.serial_number or '—' }}</td>
+                    <td><span class="badge badge--{{ asset.status }}">{{ asset.status }}</span></td>
+                    <td>
+                        {% if asset.cases is defined and asset.cases %}
+                            {{ asset.cases|length }}
+                        {% else %}0{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <p>No assets found. <a href="/assets/new"><strong>Add your first asset</strong></a>.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

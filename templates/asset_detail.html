@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}{{ asset.tag_name }} — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ asset.tag_name }}</h1>
+</div>
+
+{# Asset Info Card #}
+<div class="card">
+    <div class="attr-list mb-3">
+        <div class="attr-item">
+            <span class="attr-item__key">Serial:</span>&nbsp;{{ asset.serial_number or '—' }}
+        </div>
+        <div class="attr-item">
+            <span class="attr-item__key">Type:</span>&nbsp;{{ asset.asset_type.display_name if asset.asset_type else '—' }}
+        </div>
+        <div class="attr-item">
+            <span class="attr-item__key">Status:</span>&nbsp;<span class="badge badge--{{ asset.status }}">{{ asset.status }}</span>
+        </div>
+    </div>
+
+    {# Attributes if JSON dict #}
+    {% set _attrs = asset.attributes %}
+    {% if _attrs and _attrs is mapping %}
+    <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;">
+    <div style="font-weight:700;font-size:13px;color:var(--text-light);margin-bottom:8px;">ATTRIBUTES</div>
+    <div class="attr-list">
+    {% for k, v in _attrs.items() %}
+        <div class="attr-item">
+            <span class="attr-item__key">{{ k }}:</span>&nbsp;{{ v }}
+        </div>
+    {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+{# Maintenance History #}
+<div class="card">
+    <div class="card__header">
+        <span class="card__title">Maintenance History</span>
+    </div>
+    {% if cases %}
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Reported</th>
+                    <th>Resolution Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in cases %}
+                <tr>
+                    <td><a href="/cases/{{ c.id }}">{{ c.case_number }}</a></td>
+                    <td>{{ c.title[:45] }}{% if c.title|length > 45 %}…{% endif %}</td>
+                    <td><span class="badge badge--{{ c.status }}">{{ c.status }}</span></td>
+                    <td><span class="badge badge--{{ c.priority }}">{{ c.priority }}</span></td>
+                    <td>{{ c.reported_at.strftime('%Y-%m-%d') if c.reported_at else 'N/A' }}</td>
+                    <td style="max-width:200px;">
+                        {% if c.resolution_summary %}
+                            {{ c.resolution_summary[:60] }}{% if c.resolution_summary|length > 60 %}…{% endif %}
+                        {% else %}—{% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-light);">No maintenance cases for this asset yet.</p>
+    {% endif %}
+</div>
+
+<a href="/assets" class="btn btn--outline mb-3">&larr; Back to Assets</a>
+{% endblock %}

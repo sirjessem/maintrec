@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}{{ case.case_number }} — MaintRec{% endblock %}
+
+{% block content %}
+{# -- Header Row -- #}
+<div class="card">
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:12px;">
+        <h1 style="font-size:22px; margin-right:auto;">{{ case.case_number }}</h1>
+        <span class="badge badge--{{ case.status }}">{{ case.status }}</span>
+        <span class="badge badge--{{ case.priority }}">{{ case.priority }}</span>
+    </div>
+    <div style="margin-top:8px; font-size:15px;">
+        <strong>{{ case.title }}</strong>
+    </div>
+    <div style="font-size:13px; color:var(--text-light); margin-top:4px;">
+        {% if case.asset %}Asset: {{ case.asset.tag_name }}{% endif %}
+        {% if case.asset and case.asset.site %} | Site: {{ case.asset.site.name }}{% endif %}
+    </div>
+
+    {# Action Buttons #}
+    <div class="btn-group mt-2">
+        <a href="/cases/{{ case.id }}/report" class="btn btn--sm btn--outline" target="_blank">&#128196; Generate Report</a>
+        {% if case.status != 'closed' %}
+        <button type="button" class="btn btn--sm btn--primary" onclick="document.getElementById('status-form').style.display='block';">Update Status</button>
+        {% endif %}
+    </div>
+
+    {# Inline Status Update Form (hidden by default) #}
+    {% if case.status != 'closed' %}
+    <div id="status-form" style="display:none; margin-top:16px;">
+        <form method="POST" action="/cases/{{ case.id }}/update_status">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <select name="status" style="padding:8px 10px; border-radius:4px; border:1px solid var(--border);">
+                    {% for s in ['open','in_progress','resolved','closed'] %}
+                        <option value="{{ s }}" {{ 'selected' if case.status == s }}>{{ s|replace('_',' ')|title }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn--sm btn--primary">Update</button>
+                <button type="button" class="btn btn--sm btn--outline" onclick="document.getElementById('status-form').style.display='none';">Cancel</button>
+            </div>
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+{# -- Description -- #}
+{% if case.description %}
+<div class="card">
+    <div class="card__title">Description</div>
+    <p style="font-size:14px; margin-top:8px; white-space:pre-wrap;">{{ case.description }}</p>
+</div>
+{% endif %}
+
+{# -- Symptoms -- #}
+{% if case.symptoms %}
+<div class="card">
+    <div class="card__title mb-2">Symptoms</div>
+    {% for sym in case.symptoms %}
+        <div class="symptom-card">
+            <span class="symptom-card__text">{{ sym.symptom_text }}</span>
+            {% if sym.symptom_tag %}
+                <code class="symptom-card__tag">{{ sym.symptom_tag }}</code>
+            {% endif %}
+            {% if sym.severity %}
+                <span class="badge badge--{{ sym.severity }}">{{ sym.severity }}</span>
+            {% endif %}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{# -- Resolutions -- #}
+{% if case.resolutions %}
+<div class="card">
+    <div class="card__title mb-2">Resolutions</div>
+    {% for res in case.resolutions %}
+        <div class="resolution-card">
+            <p style="font-size:14px;">{{ res.resolution_text }}</p>
+            <div class="resolution-card__meta">
+                {% if res.action_taken %}<strong>Action:</strong> {{ res.action_taken }}{% endif %}
+                {% if res.parts_used %} | <strong>Parts:</strong> {{ res.parts_used }}{% endif %}
+                {% if res.technician_name %} | <strong>Tech:</strong> {{ res.technician_name }}{% endif %}
+                {% if res.resolved_at %} | <strong>Date:</strong> {{ res.resolved_at.strftime('%Y-%m-%d %H:%M') if res.resolved_at else 'N/A' }}{% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{# -- Resolution Summary -- #}
+{% if case.resolution_summary and not case.resolutions %}
+<div class="card">
+    <div class="card__title mb-2">Resolution Summary</div>
+    <p style="font-size:14px; white-space:pre-wrap;">{{ case.resolution_summary }}</p>
+    {% if case.resolved_at %}
+        <div style="font-size:12px; color:var(--text-light); margin-top:6px;">Resolved {{ case.resolved_at.strftime('%Y-%m-%d %H:%M') if case.resolved_at else 'Not yet' }}</div>
+    {% endif %}
+</div>
+{% endif %}
+
+{# -- Pattern Match Analysis -- #}
+{% set analysis = analysis if analysis is defined else {} %}
+{% if analysis %}
+<div class="card">
+    <div class="card__title mb-2">&#129504; Pattern Match Analysis</div>
+
+    {# Similar Cases Table #}
+    {% if analysis.similar_cases %}
+    <h4 style="font-size:14px; color:var(--text-light); margin-bottom:8px;">Similar Historical Cases</h4>
+    <div class="table-wrapper mb-3">
+        <table>
+            <thead><tr><th>#</th><th>Title</th><th>Similarity</th><th>Resolution Summary</th></tr></thead>
+            <tbody>
+            {% for sc in analysis.similar_cases %}
+                <tr>
+                    <td><a href="/cases/{{ sc.id }}">{{ sc.case_number }}</a></td>
+                    <td>{{ sc.title[:45] }}{% if sc.title|length > 45 %}…{% endif %}</td>
+                    <td style="min-width:120px;">
+                        <div class="similarity-bar-container">
+                            <div class="similarity-bar" style="width:{{ sc.similarity_pct|int }}%;"></div>
+                        </div>
+                        <span style="font-size:12px;color:var(--text-light);">{{ sc.similarity_pct|int }}%</span>
+                    </td>
+                    <td>{{ sc.resolution_summary[:80] if sc.resolution_summary else '—' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {# Matched Rules #}
+    {% if analysis.matched_rules %}
+    <h4 style="font-size:14px; color:var(--text-light); margin-bottom:8px;">Matched Knowledge Rules</h4>
+    {% for mr in analysis.matched_rules %}
+        <div class="rule-card">
+            <div class="rule-card__header">
+                <span class="rule-card__code">{{ mr.rule_code }}</span>
+                <span class="rule-card__confidence">{{ mr.confidence_score|int if mr.confidence_score else 0 }}% confidence</span>
+            </div>
+            <div class="rule-card__failure">{{ mr.failure_mode }}</div>
+            {% if mr.recommended_actions %}
+            <ul style="font-size:13px; color:var(--text); margin-top:6px;">
+                {% for action in mr.recommended_actions %}
+                    <li>{{ action|e }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+    {% endfor %}
+    {% endif %}
+
+    {# Overall Recommendation #}
+    {% if analysis.overall_recommendation %}
+    <div class="recommendation-box mt-2">
+        <div class="recommendation-box__title">&#128161; Recommended Course of Action</div>
+        <p>{{ analysis.overall_recommendation }}</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<a href="/cases" class="btn btn--outline mb-3">&larr; Back to Cases</a>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% set active_nav = 'knowledge' %}
+{% block title %}Edit Rule {{ rule.rule_code }} — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Edit Fault Knowledge</h1>
+</div>
+
+<form method="POST" action="/knowledge/{{ rule.id }}/update">
+  <div class="two-col">
+
+    <!-- LEFT COLUMN: Core Fields -->
+    <div>
+      <div class="card">
+        <div class="card__title" style="margin-bottom:16px;">Rule Definition</div>
+
+        <div class="form-group">
+          <label for="rule_code_readonly">Rule Code</label>
+          <input type="text" id="rule_code_readonly" class="form-control" value="{{ rule.rule_code }}" readonly style="background:var(--content-bg); cursor:not-allowed;">
+          <p class="form-hint">Rule code cannot be changed. It is the unique identifier for this rule.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="failure_mode">Fault Type (Failure Mode)</label>
+          <input type="text" id="failure_mode" name="failure_mode" class="form-control" value="{{ rule.failure_mode or '' }}" placeholder="Gearbox bearing degradation - Stage 2">
+          <p class="form-hint">Describe the fault type or failure mode.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="asset_type_id">Asset Type</label>
+          <select id="asset_type_id" name="asset_type_id" class="form-control">
+            <option value="" {{ 'selected' if not rule.asset_type_id else '' }}>-- Generic (All Types) --</option>
+            {% for asset_type in asset_types %}
+            <option value="{{ asset_type.id }}" {{ 'selected' if rule.asset_type_id == asset_type.id else '' }}>
+              {{ asset_type.display_name or asset_type.code }}
+            </option>
+            {% endfor %}
+          </select>
+          <p class="form-hint">Scope this rule to a specific asset type, or leave blank for global rules.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="confidence_score">Confidence Score (%)</label>
+          <input type="number" id="confidence_score" name="confidence_score" class="form-control" min="0" max="100" value="{{ rule.confidence_score }}">
+          <p class="form-hint">How reliable is this rule? 0 = untested, 100 = field-verified.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: Tags and Actions -->
+    <div>
+      <div class="card">
+        <div class="card__title" style="margin-bottom:16px;">Symptom Matching</div>
+
+        <div class="form-group">
+          <label for="symptom_tags_raw">Symptom Tags</label>
+          <textarea id="symptom_tags_raw" name="symptom_tags_raw" class="form-control" rows="4" placeholder="vibration_high, oil_temp_elevated, fault_code_GB03">{{ (rule.symptom_tags | join(', ')) if rule.symptom_tags else '' }}</textarea>
+          <p class="form-hint">Enter symptom tags separated by commas or pipes. The case analyzer uses these to find matching rules.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="recommended_actions_raw">Recommended Actions</label>
+          <textarea id="recommended_actions_raw" name="recommended_actions_raw" class="form-control" rows="5" placeholder="Inspect gearbox oil quality&#10;Schedule bearing vibration analysis&#10;Check coupling alignment">{{ (rule.recommended_actions | join("\n")) if rule.recommended_actions else '' }}</textarea>
+          <p class="form-hint">One action per line. These are shown to technicians when this rule matches a case.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="resolution_pattern">Resolution / Fix</label>
+          <textarea id="resolution_pattern" name="resolution_pattern" class="form-control" rows="4" placeholder="Typical resolution description...">{{ rule.resolution_pattern or '' }}</textarea>
+          <p class="form-hint">Describe the typical path or process to resolving this fault. Used in auto-generated reports.</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="margin-top:16px; display:flex; gap:10px;">
+    <button type="submit" class="btn btn--primary btn--lg">Save Changes</button>
+    <a href="/knowledge" class="btn btn--outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

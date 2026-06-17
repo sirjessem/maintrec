@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Cases — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Maintenance Cases</h1>
+    <a href="/cases/new" class="btn btn--primary">+ New Case</a>
+</div>
+
+{# Filter Bar #}
+<form method="GET" action="/cases" class="filter-bar mb-3" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0;">
+    <input type="text" name="q" placeholder="Search cases…" value="{{ filters.get('q', '') if filters else '' }}" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none; width:180px;">
+
+    {% if filter_sites is defined and filter_sites %}
+    <select name="site_id" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none;">
+        <option value="">All Sites</option>
+        {% for s in filter_sites %}
+            <option value="{{ s.id }}" {{ 'selected' if filters.get('site_id')|string == s.id|string }}>
+                {{ s.name }}
+            </option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <select name="status_filter" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none;">
+        <option value="">All Statuses</option>
+        <option value="open" {{ 'selected' if filters.get('status_filter') == 'open' }}>Open</option>
+        <option value="in_progress" {{ 'selected' if filters.get('status_filter') == 'in_progress' }}>In Progress</option>
+        <option value="resolved" {{ 'selected' if filters.get('status_filter') == 'resolved' }}>Resolved</option>
+        <option value="closed" {{ 'selected' if filters.get('status_filter') == 'closed' }}>Closed</option>
+    </select>
+
+    <select name="priority_filter" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none;">
+        <option value="">All Priorities</option>
+        <option value="critical" {{ 'selected' if filters.get('priority_filter') == 'critical' }}>Critical</option>
+        <option value="high" {{ 'selected' if filters.get('priority_filter') == 'high' }}>High</option>
+        <option value="medium" {{ 'selected' if filters.get('priority_filter') == 'medium' }}>Medium</option>
+        <option value="low" {{ 'selected' if filters.get('priority_filter') == 'low' }}>Low</option>
+    </select>
+
+    {% if filter_asset_types is defined and filter_asset_types %}
+    <select name="asset_type_id" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none;">
+        <option value="">All Equipment Types</option>
+        {% for t in filter_asset_types %}
+            <option value="{{ t.id }}" {{ 'selected' if filters.get('asset_type_id')|string == t.id|string }}>
+                {{ t.display_name }}
+            </option>
+        {% endfor %}
+    </select>
+    {% endif %}
+
+    <div style="display:flex; align-items:center; gap: 4px; margin-left:auto;">
+        <span style="font-size:12px; font-weight:700; color:#64748b;">Sort:</span>
+        <select name="sort_by" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none; font-size:13px;">
+            <option value="reported_at" {{ 'selected' if filters.get('sort_by') == 'reported_at' }}>Date Reported</option>
+            <option value="site" {{ 'selected' if filters.get('sort_by') == 'site' }}>Site Name</option>
+            <option value="equipment_type" {{ 'selected' if filters.get('sort_by') == 'equipment_type' }}>Equipment Type</option>
+            <option value="priority" {{ 'selected' if filters.get('sort_by') == 'priority' }}>Priority</option>
+            <option value="status" {{ 'selected' if filters.get('sort_by') == 'status' }}>Status</option>
+            <option value="case_number" {{ 'selected' if filters.get('sort_by') == 'case_number' }}>Case #</option>
+            <option value="title" {{ 'selected' if filters.get('sort_by') == 'title' }}>Fault Description</option>
+        </select>
+        <select name="sort_dir" style="padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px; outline: none; font-size:13px;">
+            <option value="desc" {{ 'selected' if filters.get('sort_dir') == 'desc' }}>Desc</option>
+            <option value="asc" {{ 'selected' if filters.get('sort_dir') == 'asc' }}>Asc</option>
+        </select>
+    </div>
+
+    <button type="submit" class="btn btn--sm btn--outline" style="padding:6px 12px;">Apply</button>
+</form>
+
+{% if cases %}
+<div class="card">
+    <div class="table-wrapper">
+        <table id="case-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Site</th>
+                    <th>Asset</th>
+                    <th>Type</th>
+                    <th>Fault Description</th>
+                    <th>Status</th>
+                    <th>Priority</th>
+                    <th>Reported</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for c in cases %}
+                <tr>
+                    <td><a href="/cases/{{ c.id }}">{{ c.case_number }}</a></td>
+                    <td>{{ c.asset.site.name if (c.asset and c.asset.site) else '—' }}</td>
+                    <td>{{ c.asset.tag_name if c.asset else '—' }}</td>
+                    <td>{{ c.asset.asset_type.display_name if (c.asset and c.asset.asset_type) else '—' }}</td>
+                    <td>{{ c.title[:45] }}{% if c.title|length > 45 %}…{% endif %}</td>
+                    <td><span class="badge badge--{{ c.status }}">{{ c.status }}</span></td>
+                    <td><span class="badge badge--{{ c.priority }}">{{ c.priority }}</span></td>
+                    <td>{{ c.reported_at.strftime('%Y-%m-%d %H:%M') if c.reported_at else 'N/A' }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <p>No cases found. <a href="/cases/new"><strong>Create your first case</strong></a>.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

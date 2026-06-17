@@ -1,0 +1,420 @@
+{% extends "base.html" %}
+
+{% block title %}MRO Dispatch Report — MaintRec{% endblock %}
+
+{% block content %}
+<style>
+    /* High-Fidelity MRO Dispatch Layout */
+    .mro-container {
+        font-family: 'Inter', -apple-system, sans-serif;
+        background: #fff;
+        color: #1e293b;
+        border-radius: 12px;
+        padding: 32px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        max-width: 900px;
+        margin: 0 auto;
+        border-top: 6px solid #ef4444; /* Alert color for dispatcher */
+    }
+
+    .mro-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 24px;
+    }
+
+    .mro-header-left h1 {
+        font-size: 26px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 6px 0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .mro-logo {
+        background: #ef4444;
+        color: white;
+        padding: 8px 16px;
+        font-weight: 800;
+        border-radius: 6px;
+        font-size: 14px;
+        letter-spacing: 1px;
+    }
+
+    .mro-meta-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        margin-bottom: 24px;
+        background: #f8fafc;
+        border-radius: 8px;
+        padding: 16px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .meta-item {
+        font-size: 14px;
+    }
+
+    .meta-label {
+        font-weight: 700;
+        color: #64748b;
+        margin-bottom: 4px;
+    }
+
+    .meta-value {
+        color: #0f172a;
+        font-weight: 600;
+    }
+
+    .section-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: #0f172a;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 8px;
+        margin-top: 28px;
+        margin-bottom: 16px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Checklist Item Styles */
+    .checklist-group {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .checklist-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .checklist-item:hover {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
+    }
+
+    .checklist-item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #ef4444;
+        cursor: pointer;
+        margin-top: 2px;
+    }
+
+    .checklist-text {
+        font-size: 14px;
+        font-weight: 500;
+        color: #334155;
+    }
+
+    .checklist-item input[type="checkbox"]:checked + .checklist-text {
+        text-decoration: line-through;
+        color: #94a3b8;
+    }
+
+    /* BOM Table */
+    .bom-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    .bom-table th {
+        background: #f1f5f9;
+        text-align: left;
+        padding: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        color: #475569;
+        border-bottom: 2px solid #cbd5e1;
+    }
+
+    .bom-table td {
+        padding: 12px 10px;
+        font-size: 14px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .part-checkbox {
+        width: 18px;
+        height: 18px;
+        accent-color: #ef4444;
+    }
+
+    .bom-part-no {
+        font-family: monospace;
+        font-weight: 700;
+        color: #0f172a;
+    }
+
+    /* Action Plan Timeline */
+    .plan-step {
+        display: flex;
+        gap: 16px;
+        margin-bottom: 16px;
+        position: relative;
+    }
+
+    .plan-step::before {
+        content: '';
+        position: absolute;
+        left: 14px;
+        top: 28px;
+        bottom: -20px;
+        width: 2px;
+        background: #e2e8f0;
+        z-index: 1;
+    }
+
+    .plan-step:last-child::before {
+        display: none;
+    }
+
+    .plan-step-num {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #ef4444;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+        z-index: 2;
+        flex-shrink: 0;
+    }
+
+    .plan-step-desc {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 12px;
+        flex-grow: 1;
+        font-size: 14px;
+        color: #334155;
+    }
+
+    /* Action bar */
+    .action-bar {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 36px;
+        border-top: 2px solid #e2e8f0;
+        padding-top: 20px;
+    }
+
+    .btn-mro {
+        padding: 10px 20px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .btn-mro--back {
+        background: #e2e8f0;
+        color: #475569;
+    }
+
+    .btn-mro--back:hover { background: #cbd5e1; }
+
+    .btn-mro--print {
+        background: #0f172a;
+        color: white;
+    }
+
+    .btn-mro--print:hover { background: #1e293b; }
+
+    .btn-mro--dispatch {
+        background: #ef4444;
+        color: white;
+    }
+
+    .btn-mro--dispatch:hover {
+        background: #dc2626;
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+    }
+
+    /* Print styles */
+    @media print {
+        body {
+            background: white !important;
+            color: black !important;
+        }
+        .header, .sidebar, .footer, .action-bar {
+            display: none !important;
+        }
+        .main {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .mro-container {
+            border: none !important;
+            box-shadow: none !important;
+            padding: 0 !important;
+            max-width: 100% !important;
+        }
+        .checklist-item {
+            border: none !important;
+            background: none !important;
+            padding: 4px 0 !important;
+        }
+        .checklist-item input[type="checkbox"] {
+            border: 1px solid #000;
+        }
+    }
+</style>
+
+<div class="mro-container">
+    <div class="mro-header">
+        <div class="mro-header-left">
+            <h1>LRE FORCE MRO Field Dispatch Report</h1>
+            <div style="font-size: 14px; color: #64748b; font-weight: 600;">Service Orchestration &amp; First-Time Fix Directive</div>
+        </div>
+        <div class="mro-logo">LRE FORCE</div>
+    </div>
+
+    <!-- Metadata -->
+    <div class="mro-meta-grid">
+        <div class="meta-item">
+            <div class="meta-label">CASE NUMBER</div>
+            <div class="meta-value" style="font-family: monospace;">{{ case.case_number }}</div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">TARGET ASSET</div>
+            <div class="meta-value">{{ case.asset.tag_name }} ({{ case.asset.asset_type.display_name }})</div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">LOCATION SITE</div>
+            <div class="meta-value">{{ case.asset.site.name }} ({{ case.asset.site.location }})</div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">DISPATCH PRIORITY</div>
+            <div class="meta-value" style="text-transform: uppercase;">
+                <span class="badge badge--{{ case.priority }}">{{ case.priority }}</span>
+            </div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">DIAGNOSED ROOT CAUSE</div>
+            <div class="meta-value" style="color: #ef4444;">
+                {{ analysis.overall_recommendation }}
+            </div>
+        </div>
+        <div class="meta-item">
+            <div class="meta-label">ESTIMATED REPAIR DURATION</div>
+            <div class="meta-value" style="color: #3b82f6;">{{ estimated_time }}</div>
+        </div>
+    </div>
+
+    <!-- Safety Section -->
+    <div class="section-title">
+        <span>&#9888;</span> 1. Pre-Task Safety Isolation &amp; LOTO Checklist
+    </div>
+    <div class="checklist-group">
+        {% for rule in safety %}
+        <label class="checklist-item">
+            <input type="checkbox">
+            <span class="checklist-text">{{ rule }}</span>
+        </label>
+        {% endfor %}
+    </div>
+
+    <!-- Required Materials / BOM -->
+    <div class="section-title">
+        <span>&#9881;</span> 2. Bill of Materials (BOM) &amp; Part Kits mapping
+    </div>
+    <div class="table-wrapper">
+        <table class="bom-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px; text-align: center;">Verify</th>
+                    <th>Part Number</th>
+                    <th>Description</th>
+                    <th style="text-align: right; width: 100px;">Required Qty</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part in bom %}
+                <tr>
+                    <td style="text-align: center;">
+                        <input type="checkbox" class="part-checkbox">
+                    </td>
+                    <td><span class="bom-part-no">{{ part.part_no }}</span></td>
+                    <td>{{ part.desc }}</td>
+                    <td style="text-align: right; font-weight: 700; color: #475569;">{{ part.qty }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Tools -->
+    <div class="section-title">
+        <span>&#128295;</span> 3. Specialized Service Tools Required
+    </div>
+    <div class="checklist-group">
+        {% for tool in tools %}
+        <label class="checklist-item">
+            <input type="checkbox">
+            <span class="checklist-text">{{ tool }}</span>
+        </label>
+        {% endfor %}
+    </div>
+
+    <!-- Action Plan -->
+    <div class="section-title">
+        <span>&#128221;</span> 4. Step-by-Step Field Execution Directive
+    </div>
+    <div>
+        {% for step in action_plan %}
+        <div class="plan-step">
+            <div class="plan-step-num">{{ loop.index }}</div>
+            <div class="plan-step-desc">{{ step }}</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar">
+        <a href="/telemetry" class="btn-mro btn-mro--back" style="text-decoration:none;">
+            &larr; Telemetry Hub
+        </a>
+        <div style="display: flex; gap: 12px;">
+            <button class="btn-mro btn-mro--print" onclick="window.print()">
+                &#128424; Print Task Sheet
+            </button>
+            <form action="/cases/{{ case.id }}/update" method="POST" style="margin:0;">
+                <input type="hidden" name="status" value="in_progress">
+                <input type="hidden" name="priority" value="{{ case.priority }}">
+                <input type="hidden" name="resolution_summary" value="{{ case.resolution_summary or '' }}">
+                <button type="submit" class="btn-mro btn-mro--dispatch">
+                    &#128641; Dispatch Crew &amp; Start Task
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Knowledge Base{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/main.css?v=1.1">
+</head>
+<body>
+    {# ---- Header ---- #}
+    <header class="header">
+        <button class="header__hamburger" id="hamburger" aria-label="Toggle menu">&#9776;</button>
+        <a href="/" class="header__brand">
+            <span class="header__brand-icon">&#128214;</span>
+            Fault Knowledge Base
+        </a>
+        {% if now_str %}
+        <span class="header__timestamp">{{ now_str }}</span>
+        {% endif %}
+    </header>
+
+    {# ---- Sidebar ---- #}
+    <nav class="sidebar" id="sidebar">
+        <ul class="sidebar__nav">
+            <li class="sidebar__item{% if request.url.path.startswith('/knowledge') or request.url.path == '/' %} active{% endif %}">
+                <a href="/knowledge"><span class="sidebar__icon">&#128214;</span> Knowledge Base</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/dashboard') %} active{% endif %}">
+                <a href="/dashboard"><span class="sidebar__icon">&#9746;</span> Dashboard</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/telemetry') %} active{% endif %}">
+                <a href="/telemetry"><span class="sidebar__icon">&#9889;</span> Telemetry Hub</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/sites') %} active{% endif %}">
+                <a href="/sites"><span class="sidebar__icon">&#9873;</span> Sites</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/assets') %} active{% endif %}">
+                <a href="/assets"><span class="sidebar__icon">&#9881;</span> Assets</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/cases') %} active{% endif %}">
+                <a href="/cases"><span class="sidebar__icon">&#128203;</span> Cases</a>
+            </li>
+            <li class="sidebar__item{% if request.url.path.startswith('/import') %} active{% endif %}">
+                <a href="/import"><span class="sidebar__icon">&#8645;</span> Import/Export</a>
+            </li>
+        </ul>
+    </nav>
+    <div class="sidebar__overlay" id="sidebar-overlay"></div>
+
+    {# ---- Main Content ---- #}
+    <main class="main">
+        {% block content %}{% endblock %}
+    </main>
+
+    {# ---- Footer ---- #}
+    <footer class="footer">
+        Fault Knowledge Base — Equipment Fault Tracking &amp; Resolutions
+    </footer>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

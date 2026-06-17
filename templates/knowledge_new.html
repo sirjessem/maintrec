@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}New Knowledge Rule — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>New Fault Knowledge</h1>
+</div>
+
+<div class="card" style="max-width:800px;">
+    <form method="POST" action="/knowledge/new">
+
+        <div class="grid-2col">
+            <div>
+                {# Rule Code #}
+                <div class="form-group">
+                    <label for="rule_code">Rule Code *</label>
+                    <input type="text" id="rule_code" name="rule_code" required placeholder="WR-GBOX-001">
+                </div>
+
+                {# Fault Type #}
+                <div class="form-group">
+                    <label for="failure_mode">Fault Type (Failure Mode)</label>
+                    <input type="text" id="failure_mode" name="failure_mode" placeholder="Gearbox bearing degradation">
+                </div>
+
+                {# Asset Type (optional) #}
+                {% if asset_types is defined and asset_types %}
+                <div class="form-group">
+                    <label for="asset_type_id">Asset Type</label>
+                    <select id="asset_type_id" name="asset_type_id">
+                        <option value="">-- Generic (All Types) --</option>
+                        {% for t in asset_types %}
+                            <option value="{{ t.id }}">{{ t.display_name }} ({{ t.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <input type="hidden" name="asset_type_id" value="">
+                {% endif %}
+
+                {# Confidence Score #}
+                <div class="form-group">
+                    <label for="confidence_score">Confidence Score (%)</label>
+                    <input type="number" id="confidence_score" name="confidence_score" min="0" max="100" value="70">
+                </div>
+            </div>
+
+            <div>
+                {# Symptom Tags #}
+                <div class="form-group">
+                    <label for="symptom_tags_raw">Symptom Tags</label>
+                    <textarea id="symptom_tags_raw" name="symptom_tags_raw" rows="3" placeholder="Comma or pipe separated tags.&#10;Example: vibration_high|oil_temp_elevated|metal_particles_in_oil"></textarea>
+                    <span class="help-text">Tags that trigger this rule. Separated by commas or pipes.</span>
+                </div>
+
+                {# Recommended Actions #}
+                <div class="form-group">
+                    <label for="recommended_actions_raw">Recommended Actions</label>
+                    <textarea id="recommended_actions_raw" name="recommended_actions_raw" rows="4" placeholder="One action per line&#10;e.g. Replace bearing housing&#10;Flush oil circuit&#10;Realign coupling"></textarea>
+                    <span class="help-text">One recommended action per line.</span>
+                </div>
+
+                {# Resolution / Fix #}
+                <div class="form-group">
+                    <label for="resolution_pattern">Resolution / Fix</label>
+                    <textarea id="resolution_pattern" name="resolution_pattern" rows="3" placeholder="Typical fix description..."></textarea>
+                </div>
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;">
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn--primary">Create Rule</button>
+            <a href="/knowledge" class="btn btn--outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

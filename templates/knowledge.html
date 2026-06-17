@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Base — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Fault Knowledge Base</h1>
+    <a href="/knowledge/new" class="btn btn--primary">+ Add Fault Knowledge</a>
+</div>
+
+{# Search #}
+<form method="GET" action="/knowledge" class="filter-bar mb-3">
+    <input type="text" name="q" placeholder="Search rules…" value="{{ search_q if search_q is defined else '' }}" style="width:260px;">
+    <button type="submit" class="btn btn--sm btn--outline">Search</button>
+    {% if search_q %}
+        <a href="/knowledge" style="font-size:13px;color:var(--text-light);margin-left:4px;">Clear</a>
+    {% endif %}
+</form>
+
+{% if rules %}
+<div class="card">
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Equipment Type</th>
+                    <th>Fault Type (Failure Mode)</th>
+                    <th>Resolution / Fix</th>
+                    <th>Symptoms</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for rule in rules %}
+                <tr>
+                    <td>
+                        {% if rule.asset_type %}
+                            <strong>{{ rule.asset_type.display_name }}</strong><br>
+                            <small style="color:var(--text-light);">{{ rule.asset_type.code }}</small>
+                        {% else %}
+                            <strong>All Equipment</strong>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <strong>{{ rule.failure_mode }}</strong><br>
+                        <small style="color:var(--text-light);">Rule: {{ rule.rule_code }}</small>
+                    </td>
+                    <td>
+                        {% if rule.resolution_pattern %}
+                            {{ rule.resolution_pattern[:80] }}{% if rule.resolution_pattern|length > 80 %}…{% endif %}
+                        {% else %}
+                            <span style="color:var(--text-light);font-style:italic;">No resolution documented</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if rule.symptom_tags %}
+                            {% for tag in rule.symptom_tags[:3] %}
+                                <span class="badge badge--medium">{{ tag }}</span>
+                            {% endfor %}
+                            {% if rule.symptom_tags|length > 3 %}
+                                <span class="badge badge--outline">+{{ rule.symptom_tags|length - 3 }}</span>
+                            {% endif %}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="btn-group" style="gap:6px;">
+                        <a href="/knowledge/{{ rule.id }}/edit" class="btn btn--sm btn--outline">&#9998; Edit</a>
+                        <form method="POST" action="/knowledge/{{ rule.id }}/delete" class="delete-form" style="display:inline; margin:0;">
+                            <button type="submit" class="btn btn--sm btn--danger" title="Delete">&times;</button>
+                        </form>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="empty-state">
+        <p>No knowledge rules yet. <a href="/knowledge/new"><strong>Add your first rule</strong></a>.</p>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

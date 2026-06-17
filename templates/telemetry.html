@@ -1,0 +1,800 @@
+{% extends "base.html" %}
+
+{% block title %}Telemetry Hub — MaintRec{% endblock %}
+
+{% block content %}
+<style>
+    /* Premium Telemetry Dashboard Design */
+    :root {
+        --telemetry-bg: transparent;
+        --panel-bg: var(--card-bg);
+        --border-color: var(--border);
+        --text-primary: #f1f5f9;
+        --text-secondary: #94a3b8;
+        --glow-green: #48bb78;
+        --glow-yellow: #ecc94b;
+        --glow-red: #f56565;
+        --glow-blue: #63b3ed;
+    }
+
+    .telemetry-container {
+        background: var(--telemetry-bg);
+        color: var(--text-primary);
+        padding: 24px;
+        border-radius: 12px;
+        min-height: calc(100vh - 120px);
+        font-family: 'Inter', -apple-system, sans-serif;
+    }
+
+    .telemetry-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 16px;
+    }
+
+    .telemetry-title h1 {
+        font-size: 28px;
+        font-weight: 700;
+        background: linear-gradient(135deg, #60a5fa, #3b82f6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 0 0 4px 0;
+    }
+
+    .telemetry-status-summary {
+        display: flex;
+        gap: 16px;
+    }
+
+    .status-badge-summary {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 8px 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+    }
+
+    .status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .status-dot--healthy { background-color: var(--glow-green); box-shadow: 0 0 8px var(--glow-green); }
+    .status-dot--warning { background-color: var(--glow-yellow); box-shadow: 0 0 8px var(--glow-yellow); }
+    .status-dot--critical { background-color: var(--glow-red); box-shadow: 0 0 8px var(--glow-red); }
+
+    /* Filter Controls */
+    .filter-bar {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+
+    .filter-select {
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        color: var(--text-primary);
+        padding: 8px 16px;
+        border-radius: 8px;
+        outline: none;
+        cursor: pointer;
+    }
+
+    /* Grid Layout */
+    .asset-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 20px;
+    }
+
+    .asset-card {
+        background: var(--panel-bg);
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow), var(--bezel);
+        border-radius: 12px;
+        padding: 20px;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .asset-card::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 50%;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0) 100%);
+        pointer-events: none;
+    }
+
+    .asset-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), var(--bezel);
+        border-color: rgba(255, 255, 255, 0.35);
+    }
+
+    .asset-card__header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 16px;
+    }
+
+    .asset-card__title {
+        font-size: 18px;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .asset-card__subtitle {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 2px;
+    }
+
+    .status-pill {
+        border-radius: 12px;
+        padding: 4px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-pill--healthy { background: rgba(16, 185, 129, 0.1); color: var(--glow-green); border: 1px solid rgba(16, 185, 129, 0.2); }
+    .status-pill--warning { background: rgba(245, 158, 11, 0.1); color: var(--glow-yellow); border: 1px solid rgba(245, 158, 11, 0.2); }
+    .status-pill--critical { background: rgba(239, 68, 68, 0.1); color: var(--glow-red); border: 1px solid rgba(239, 68, 68, 0.2); }
+
+    /* Telemetry Metrics */
+    .metrics-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .metric-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.05);
+        padding-bottom: 6px;
+    }
+
+    .metric-label {
+        font-size: 13px;
+        color: var(--text-secondary);
+    }
+
+    .metric-value {
+        font-size: 14px;
+        font-family: 'Courier New', Courier, monospace;
+        font-weight: 700;
+    }
+
+    .metric-value.highlight-red { color: #f87171; text-shadow: 0 0 4px rgba(248, 113, 113, 0.3); }
+    .metric-value.highlight-yellow { color: #fbbf24; text-shadow: 0 0 4px rgba(251, 191, 36, 0.3); }
+
+    /* Alarms section */
+    .alarm-box {
+        background: rgba(239, 68, 68, 0.08);
+        border: 1px solid rgba(239, 68, 68, 0.2);
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 12px;
+        font-size: 12px;
+    }
+
+    .alarm-box__title {
+        color: #f87171;
+        font-weight: 700;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .alarm-box__message {
+        color: var(--text-primary);
+        line-height: 1.4;
+    }
+
+    /* Actions */
+    .card-actions {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .btn-triage {
+        width: 100%;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: all 0.2s;
+        border: none;
+    }
+
+    .btn-triage--reset {
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: #fff;
+    }
+
+    .btn-triage--reset:hover {
+        background: linear-gradient(135deg, #fbbf24, #f59e0b);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-triage--dispatch {
+        background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        color: #fff;
+    }
+
+    .btn-triage--dispatch:hover {
+        background: linear-gradient(135deg, #60a5fa, #3b82f6);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-triage--disabled {
+        background: rgba(255, 255, 255, 0.05);
+        color: rgba(255, 255, 255, 0.3);
+        border: 1px solid var(--border-color);
+        cursor: not-allowed;
+    }
+
+    /* Terminal Console Overlay */
+    .terminal-modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        backdrop-filter: blur(4px);
+    }
+
+    .terminal-window {
+        background: #05070c;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        width: 100%;
+        max-width: 600px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .terminal-titlebar {
+        background: #111827;
+        padding: 10px 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .terminal-dots {
+        display: flex;
+        gap: 6px;
+    }
+
+    .terminal-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
+    .td-red { background-color: #ef4444; }
+    .td-yellow { background-color: #f59e0b; }
+    .td-green { background-color: #10b981; }
+
+    .terminal-body {
+        padding: 20px;
+        font-family: 'Courier New', Courier, monospace;
+        font-size: 13px;
+        color: #10b981;
+        min-height: 250px;
+        max-height: 400px;
+        overflow-y: auto;
+        line-height: 1.5;
+        white-space: pre-wrap;
+    }
+
+    .terminal-footer {
+        padding: 12px 16px;
+        background: #111827;
+        display: flex;
+        justify-content: flex-end;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .terminal-close-btn {
+        background: #1f293d;
+        color: #fff;
+        border: 1px solid var(--border-color);
+        padding: 6px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: background-color 0.2s;
+    }
+
+    .terminal-close-btn:hover {
+        background: #374151;
+    }
+
+    /* Drive-Train tracking box */
+    .dt-tracking-panel {
+        background: rgba(59, 130, 246, 0.05);
+        border: 1px solid rgba(59, 130, 246, 0.15);
+        border-radius: 8px;
+        padding: 12px;
+        margin-top: 12px;
+    }
+
+    .dt-tracking-title {
+        color: #60a5fa;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .dt-sparkline-container {
+        display: flex;
+        align-items: flex-end;
+        height: 30px;
+        gap: 2px;
+        margin-top: 8px;
+    }
+
+    .dt-bar {
+        flex: 1;
+        background: #3b82f640;
+        border-radius: 1px 1px 0 0;
+        transition: height 0.3s ease;
+    }
+
+    .dt-bar.defect {
+        background: #ef444460;
+    }
+</style>
+
+<div class="telemetry-container">
+    <div class="telemetry-header">
+        <div class="telemetry-title">
+            <h1>LRE FORCE Live Telemetry & SCADA Hub</h1>
+            <p style="color: var(--text-secondary); font-size: 14px;">Real-time ingestion, OTA control resetting, and MRO service planning.</p>
+        </div>
+        <div class="telemetry-status-summary">
+            <div class="status-badge-summary">
+                <span class="status-dot status-dot--healthy"></span>
+                <span>Active Assets</span>
+            </div>
+            <div class="status-badge-summary" id="alert-summary-badge">
+                <span class="status-dot status-dot--healthy" id="summary-badge-dot"></span>
+                <span id="summary-badge-text">Ingesting IoT Stream...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom: 24px;">
+        <select class="filter-select" id="site-filter" onchange="applyFilters()">
+            <option value="all">All Sites</option>
+            <option value="Cedar Ridge Wind Farm">Cedar Ridge Wind Farm</option>
+            <option value="North Sea Alpha">North Sea Alpha</option>
+            <option value="Solaris Desert Array">Solaris Desert Array</option>
+            <option value="Green Valley Battery Park">Green Valley Battery Park</option>
+        </select>
+        <select class="filter-select" id="type-filter" onchange="applyFilters()">
+            <option value="all">All Asset Types</option>
+            <option value="wind_turbine">Wind Turbines</option>
+            <option value="solar_inverter">Solar Inverters</option>
+            <option value="solar_panel_array">Solar Panel Arrays</option>
+            <option value="battery_rack">Battery Racks</option>
+            <option value="battery_container">Battery Containers</option>
+        </select>
+        <input type="text" id="telemetry-search" oninput="applyFilters()" placeholder="Search tag, site, fault..." style="background: var(--panel-bg); border: 1px solid var(--border-color); color: var(--text-primary); padding: 8px 16px; border-radius: 8px; outline: none; width:200px;">
+        
+        <div style="display:flex; align-items:center; gap:6px; margin-left:auto;">
+            <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">Sort By:</span>
+            <select class="filter-select" id="sort-select" onchange="applyFilters()">
+                <option value="status_severity">Status Severity (Critical First)</option>
+                <option value="tag_name">Asset Tag (A-Z)</option>
+                <option value="site_name">Site Name (A-Z)</option>
+                <option value="asset_type">Equipment Type (A-Z)</option>
+                <option value="alarm_code">Active Alarm Code (A-Z)</option>
+            </select>
+        </div>
+        
+        <button class="filter-select" style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa;" onclick="refreshTelemetry()">
+            &#10227; Poll Telemetry
+        </button>
+    </div>
+
+    <!-- Assets Grid -->
+    <div class="asset-grid" id="assets-grid-container">
+        <!-- Rendered dynamically via JavaScript -->
+        <div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">
+            Loading telemetry feed...
+        </div>
+    </div>
+</div>
+
+<!-- Terminal Console Modal for Reset Sequence -->
+<div class="terminal-modal" id="terminal-modal">
+    <div class="terminal-window">
+        <div class="terminal-titlebar">
+            <div class="terminal-dots">
+                <span class="terminal-dot td-red"></span>
+                <span class="terminal-dot td-yellow"></span>
+                <span class="terminal-dot td-green"></span>
+            </div>
+            <span style="font-family: monospace; font-size: 12px; color: var(--text-secondary);">LRE FORCE OT CONTROL CONSOLE</span>
+            <div></div>
+        </div>
+        <div class="terminal-body" id="terminal-output">
+            <!-- Console log logs added dynamically -->
+        </div>
+        <div class="terminal-footer">
+            <button class="terminal-close-btn" id="terminal-close-btn" onclick="closeTerminal()" disabled>Awaiting Sequence...</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let assetsData = [];
+
+    // Poll telemetry on load and repeat every 4 seconds
+    document.addEventListener("DOMContentLoaded", () => {
+        refreshTelemetry();
+        setInterval(refreshTelemetry, 4000);
+    });
+
+    async function refreshTelemetry() {
+        try {
+            const response = await fetch("/telemetry/api/metrics");
+            const data = await response.json();
+            assetsData = data.assets;
+            renderAssets();
+            updateSummaryBadge();
+        } catch (error) {
+            console.error("Error fetching telemetry:", error);
+        }
+    }
+
+    function updateSummaryBadge() {
+        const dot = document.getElementById("summary-badge-dot");
+        const text = document.getElementById("summary-badge-text");
+        
+        let warningCount = 0;
+        let criticalCount = 0;
+        
+        assetsData.forEach(asset => {
+            if (asset.metrics.status === "Warning") warningCount++;
+            else if (asset.metrics.status === "Critical") criticalCount++;
+        });
+        
+        if (criticalCount > 0) {
+            dot.className = "status-dot status-dot--critical";
+            text.textContent = `${criticalCount} Critical Alerts Ingressed`;
+        } else if (warningCount > 0) {
+            dot.className = "status-dot status-dot--warning";
+            text.textContent = `${warningCount} Warnings Detected`;
+        } else {
+            dot.className = "status-dot status-dot--healthy";
+            text.textContent = "All Systems Nominal";
+        }
+    }
+
+    function applyFilters() {
+        renderAssets();
+    }
+
+    function renderAssets() {
+        const container = document.getElementById("assets-grid-container");
+        const siteFilter = document.getElementById("site-filter").value;
+        const typeFilter = document.getElementById("type-filter").value;
+        const searchVal = document.getElementById("telemetry-search").value.toLowerCase();
+        
+        container.innerHTML = "";
+        
+        let filtered = assetsData.filter(asset => {
+            if (siteFilter !== "all" && asset.site_name !== siteFilter) return false;
+            if (typeFilter !== "all" && asset.asset_type !== typeFilter) return false;
+            
+            if (searchVal) {
+                const tagMatch = asset.tag_name.toLowerCase().includes(searchVal);
+                const siteMatch = asset.site_name.toLowerCase().includes(searchVal);
+                const alarmMatch = asset.alarms && asset.alarms.length > 0 && 
+                                   (asset.alarms[0].code.toLowerCase().includes(searchVal) || 
+                                    asset.alarms[0].message.toLowerCase().includes(searchVal));
+                const caseMatch = asset.active_case && asset.active_case.title.toLowerCase().includes(searchVal);
+                return tagMatch || siteMatch || alarmMatch || caseMatch;
+            }
+            
+            return true;
+        });
+
+        // Apply Sorting
+        const sortVal = document.getElementById("sort-select").value;
+        filtered.sort((a, b) => {
+            if (sortVal === "tag_name") {
+                return a.tag_name.localeCompare(b.tag_name);
+            } else if (sortVal === "site_name") {
+                return a.site_name.localeCompare(b.site_name);
+            } else if (sortVal === "asset_type") {
+                return a.asset_type.localeCompare(b.asset_type);
+            } else if (sortVal === "status_severity") {
+                const severityMap = { "Critical": 1, "Warning": 2, "Healthy": 3 };
+                const aSev = severityMap[a.metrics.status] || 99;
+                const bSev = severityMap[b.metrics.status] || 99;
+                return aSev - bSev;
+            } else if (sortVal === "alarm_code") {
+                const aCode = a.alarms && a.alarms.length > 0 ? a.alarms[0].code : "ZZZZZZ";
+                const bCode = b.alarms && b.alarms.length > 0 ? b.alarms[0].code : "ZZZZZZ";
+                return aCode.localeCompare(bCode);
+            }
+            return 0;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">No assets match the current filters.</div>`;
+            return;
+        }
+
+        filtered.forEach(asset => {
+            const card = document.createElement("div");
+            card.className = "asset-card";
+            
+            const metrics = asset.metrics;
+            const alarms = asset.alarms || [];
+            const activeCase = asset.active_case;
+            
+            // Format Asset type name
+            let typeLabel = asset.asset_type.replace("_", " ");
+            typeLabel = typeLabel.charAt(0).toUpperCase() + typeLabel.slice(1);
+            
+            // Status CSS class
+            let statusClass = "healthy";
+            if (metrics.status === "Warning") statusClass = "warning";
+            if (metrics.status === "Critical") statusClass = "critical";
+            
+            // Generate metrics HTML
+            let metricsHtml = "";
+            Object.keys(metrics).forEach(key => {
+                if (["timestamp", "status", "asset_tag", "asset_type", "oil_debris_status", "dc_arc_fault_status"].includes(key)) return;
+                
+                // Format label
+                let label = key.replace(/_/g, " ").replace("ms", "(m/s)").replace("rpm", "(RPM)").replace("kw", "(kW)").replace("c", "(°C)").replace("deg", "(°)").replace("pct", "(%)").replace("mv", "(mV)").replace("ppm", "(ppm)").replace("wm2", "(W/m²)");
+                label = label.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+                
+                let val = metrics[key];
+                
+                // Highlight values if they cross thresholds
+                let valClass = "";
+                if (key === "vibration_bearing_mms" && val > 8.0) valClass = "highlight-red";
+                else if (key === "generator_winding_temp_c" && val > 160.0) valClass = "highlight-red";
+                else if (key === "cell_temperature_c" && val > 60.0) valClass = "highlight-red";
+                else if (key === "cell_voltage_delta_mv" && val > 50.0) valClass = "highlight-yellow";
+                else if (key === "yaw_error_deg" && val > 3.0) valClass = "highlight-yellow";
+                else if (key === "ground_fault_ma" && val > 300.0) valClass = "highlight-red";
+                
+                metricsHtml += `
+                    <div class="metric-item">
+                        <span class="metric-label">${label}</span>
+                        <span class="metric-value ${valClass}">${val}</span>
+                    </div>
+                `;
+            });
+            
+            // Specialized drive-train tracking or other sensor states
+            let customSensorsHtml = "";
+            if (asset.asset_type === "wind_turbine") {
+                const vib = metrics.vibration_bearing_mms || 1.5;
+                const isDefect = vib > 8.0;
+                customSensorsHtml = `
+                    <div class="dt-tracking-panel">
+                        <div class="dt-tracking-title">
+                            <span>&#128308;</span> High-Frequency Vibration Spectrum (99% Failure Predictor)
+                        </div>
+                        <div style="font-size: 11px; color: var(--text-secondary);">Bearing Peak Velocity: ${vib} mm/s</div>
+                        <div class="dt-sparkline-container">
+                            <div class="dt-bar ${isDefect ? 'defect' : ''}" style="height: ${Math.min(100, vib * 8)}%"></div>
+                            <div class="dt-bar ${isDefect ? 'defect' : ''}" style="height: ${Math.min(100, (vib + 0.2) * 8)}%"></div>
+                            <div class="dt-bar ${isDefect ? 'defect' : ''}" style="height: ${Math.min(100, (vib - 0.1) * 8)}%"></div>
+                            <div class="dt-bar" style="height: 15%"></div>
+                            <div class="dt-bar" style="height: 22%"></div>
+                            <div class="dt-bar" style="height: 12%"></div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Alarm & Case Actions
+            let actionHtml = "";
+            if (alarms.length > 0 && activeCase) {
+                const alarm = alarms[0];
+                const resolvable = alarm.remotely_resolvable;
+                
+                actionHtml += `
+                    <div class="alarm-box">
+                        <div class="alarm-box__title">
+                            <span>&#9888;</span> ${alarm.code}: ${alarm.component} Fault
+                        </div>
+                        <div class="alarm-box__message">${alarm.message}</div>
+                        <div style="margin-top: 6px; font-weight: 600; color: ${resolvable ? 'var(--glow-yellow)' : 'var(--glow-red)'};">
+                            ${resolvable ? 'OTA Reset Eligible (85% alarm class)' : 'Requires MRO Dispatch (Hard Fault)'}
+                        </div>
+                    </div>
+                    
+                    <div class="card-actions">
+                        <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;">
+                            Active Case: <a href="/cases/${activeCase.id}" style="color: #60a5fa; font-weight: bold;">${activeCase.case_number}</a>
+                        </div>
+                `;
+                
+                if (resolvable) {
+                    actionHtml += `
+                        <button class="btn-triage btn-triage--reset" onclick="triggerTeleReset(${activeCase.id}, '${asset.tag_name}', '${alarm.code}')">
+                            &#9889; Run OTA Tele-Reset
+                        </button>
+                    `;
+                } else {
+                    actionHtml += `
+                        <a href="/telemetry/mro-report/${activeCase.id}" class="btn-triage btn-triage--dispatch" style="text-decoration:none;">
+                            &#128203; Generate MRO Dispatch Report
+                        </a>
+                    `;
+                }
+                actionHtml += `</div>`;
+            } else if (alarms.length > 0 && !activeCase) {
+                // Scenario: Telemetry triggered an anomaly, but no Case has been generated yet
+                const alarm = alarms[0];
+                actionHtml += `
+                    <div class="alarm-box">
+                        <div class="alarm-box__title">
+                            <span>&#9888;</span> ${alarm.code}: ${alarm.component} Fault
+                        </div>
+                        <div class="alarm-box__message">${alarm.message}</div>
+                    </div>
+                    <div class="card-actions">
+                        <a href="/cases/new?asset_id=${asset.asset_id}&title=${encodeURIComponent(alarm.message)}&priority=high" class="btn-triage btn-triage--dispatch" style="text-decoration:none;">
+                            &#128203; Create Case for Alarm
+                        </a>
+                    </div>
+                `;
+            } else {
+                actionHtml += `
+                    <div style="margin-top: 16px; border-top: 1px solid var(--border-color); padding-top: 12px;">
+                        <button class="btn-triage btn-triage--disabled" disabled>
+                            System Operational (No Alarms)
+                        </button>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <div>
+                    <div class="asset-card__header">
+                        <div>
+                            <h3 class="asset-card__title">${asset.tag_name}</h3>
+                            <div class="asset-card__subtitle">${typeLabel} • ${asset.site_name}</div>
+                        </div>
+                        <span class="status-pill status-pill--${statusClass}">${metrics.status}</span>
+                    </div>
+                    
+                    <div class="metrics-list">
+                        ${metricsHtml}
+                    </div>
+                    
+                    ${customSensorsHtml}
+                </div>
+                
+                ${actionHtml}
+            `;
+            
+            container.appendChild(card);
+        });
+    }
+
+    // Interactive Terminal OTA Simulation
+    function triggerTeleReset(caseId, assetTag, alarmCode) {
+        const modal = document.getElementById("terminal-modal");
+        const output = document.getElementById("terminal-output");
+        const closeBtn = document.getElementById("terminal-close-btn");
+        
+        modal.style.display = "flex";
+        closeBtn.disabled = true;
+        closeBtn.textContent = "Reset in Progress...";
+        output.innerHTML = "";
+
+        const log = (text, delay = 0) => {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    output.innerHTML += text + "\n";
+                    output.scrollTop = output.scrollHeight;
+                    resolve();
+                }, delay);
+            });
+        };
+
+        const executeSeq = async () => {
+            await log(`[INFO] Initializing LRE FORCE Secure Channel to ${assetTag}...`, 200);
+            await log(`[INFO] Establishing encrypted tunnel over Industrial VPN...`, 400);
+            await log(`[INFO] Connected to Siemens Omnivise/T3000 Edge SCADA...`, 500);
+            await log(`[INFO] Querying active alarm registers...`, 300);
+            await log(`[ALERT] Found active register trip: ${alarmCode}`, 300);
+            await log(`[INFO] Running remote diagnostics tests...`, 500);
+            await log(`[INFO] Edge controller telemetry indicates soft transient state.`, 300);
+            await log(`[INFO] Sending reset packet: CMD_RESET_FAULT [OP_VAL=0x01]...`, 600);
+            await log(`[INFO] Waiting for edge parameter convergence...`, 800);
+            
+            try {
+                const response = await fetch(`/telemetry/api/reset/${caseId}`, {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    await log(`[SUCCESS] Edge control confirmed: Fault registers cleared.`, 200);
+                    await log(`[SUCCESS] Recalibrating sensor references... Done.`, 300);
+                    await log(`[INFO] LRE FORCE diagnostic DB updated: Case resolved.`, 200);
+                    await log(`[SUCCESS] Connection terminated. System operating under normal constraints.`, 200);
+                    
+                    closeBtn.disabled = false;
+                    closeBtn.textContent = "Close & Update View";
+                    refreshTelemetry();
+                } else {
+                    await log(`[ERROR] OTA Reset rejected by edge control safety rules!`, 200);
+                    await log(`[ERROR] Error details: ${result.message}`, 300);
+                    
+                    closeBtn.disabled = false;
+                    closeBtn.textContent = "Dismiss Console";
+                }
+            } catch (err) {
+                await log(`[FATAL ERROR] Communication lost. ${err.message}`, 200);
+                closeBtn.disabled = false;
+                closeBtn.textContent = "Dismiss Console";
+            }
+        };
+
+        executeSeq();
+    }
+
+    function closeTerminal() {
+        document.getElementById("terminal-modal").style.display = "none";
+    }
+</script>
+{% endblock %}

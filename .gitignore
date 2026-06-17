@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+instance/
+maintrec.db
+*.log
+.pytest_cache/
+node_modules/

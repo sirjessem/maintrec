@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site.name }} — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ site.name }}</h1>
+        {% if site.location %}
+        <p style="color:var(--text-light); font-size:14px;">{{ site.location }}</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card__header">
+        <span class="card__title">Assets at this site</span>
+        <a href="/assets/new" class="btn btn--sm btn--outline">+ Add Asset</a>
+    </div>
+    {% if assets %}
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Tag Name</th>
+                    <th>Type</th>
+                    <th>Serial</th>
+                    <th>Status</th>
+                    <th>Cases</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for asset in assets %}
+                <tr>
+                    <td><a href="/assets/{{ asset.id }}">{{ asset.tag_name }}</a></td>
+                    <td>
+                        {% if asset.asset_type %}
+                            {{ asset.asset_type.display_name }} ({{ asset.asset_type.code }})
+                        {% else %}—{% endif %}
+                    </td>
+                    <td>{{ asset.serial_number or '—' }}</td>
+                    <td><span class="badge badge--{{ asset.status }}">{{ asset.status }}</span></td>
+                    <td>
+                        {% if asset.cases is defined and asset.cases %}
+                            {{ asset.cases|length }}
+                        {% else %}0{% endif %}
+                    </td>
+                    <td><a href="/assets/{{ asset.id }}">View &rarr;</a></td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p style="color:var(--text-light);">No assets at this site yet.</p>
+    {% endif %}
+</div>
+
+<a href="/sites" class="btn btn--outline mb-3">&larr; Back to Sites</a>
+{% endblock %}

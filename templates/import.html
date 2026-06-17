@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% set active_nav = 'import' %}
+{% block title %}Import / Export — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Import / Export</h1>
+</div>
+
+<!-- Import Results (if present) -->
+{% if result is defined and result %}
+<div class="card" style="border-left:4px solid {{ '#28a745' if result.imported > 0 else '#dc3545' }};">
+  <div class="card__header">
+    <div class="card__title">Import Results</div>
+  </div>
+
+  <div style="display:flex; gap:24px; flex-wrap:wrap; margin-top:8px;">
+    <div>
+      <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.04em;">Total Rows</div>
+      <div style="font-size:1.25rem; font-weight:700;">{{ result.total_rows }}</div>
+    </div>
+    <div>
+      <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.04em;">Imported</div>
+      <div style="font-size:1.25rem; font-weight:700; color:#0f5132;">{{ result.imported }}</div>
+    </div>
+    <div>
+      <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.04em;">Updated</div>
+      <div style="font-size:1.25rem; font-weight:700; color:#084298;">{{ result.updated }}</div>
+    </div>
+    <div>
+      <div style="font-size:.75rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.04em;">Errors</div>
+      <div style="font-size:1.25rem; font-weight:700; color:#842029;">{{ result.errors | length }}</div>
+    </div>
+  </div>
+
+  {% if result.errors %}
+  <div style="margin-top:16px;">
+    <strong style="font-size:.85rem; color:#842029;">Error Details:</strong>
+    <ul style="margin-top:6px; padding-left:20px; font-size:.85rem; color:#842029;">
+      {% for err in result.errors %}
+      <li>{{ err }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="two-col">
+  <!-- LEFT COLUMN: Upload -->
+  <div>
+    <div class="card">
+      <div class="card__title" style="margin-bottom:16px;">Upload CSV File</div>
+      <form method="POST" action="/import/csv" enctype="multipart/form-data">
+        <div class="form-group">
+          <label for="csv_file">CSV File *</label>
+          <input type="file" id="csv_file" name="file" class="form-control" accept=".csv" required>
+          <p class="form-hint">Upload a .csv file matching the expected format below.</p>
+        </div>
+        <button type="submit" class="btn btn--primary">Upload &amp; Import</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card__title" style="margin-bottom:12px;">Export Cases</div>
+      <p style="font-size:.85rem; color:var(--text-secondary); margin-bottom:12px;">Download all cases as a CSV file for backup or external analysis.</p>
+      <a href="/import/export/cases" class="btn btn--outline">&#8682; Download Cases CSV</a>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: Instructions -->
+  <div>
+    <div class="card">
+      <div class="card__title" style="margin-bottom:16px;">Expected CSV Format</div>
+      <p style="font-size:.85rem; color:var(--text-secondary); margin-bottom:12px;">Your CSV file should include the following columns. Use pipe (<code>|</code>) as separator within cells for multiple values:</p>
+
+      <div style="background:var(--content-bg); border-radius:var(--radius-sm); padding:16px; font-family:monospace; font-size:.8rem; overflow-x:auto; white-space:nowrap;">
+site_name | asset_type_code | manufacturer | serial_number | tag_name<br>
+case_title | case_description | symptoms (pipe-separated) | symptom_tags (pipe-separated)<br>
+severity | priority | status | reported_by | reported_date<br>
+resolution_text | action_taken | parts_used
+      </div>
+
+      <ul style="margin-top:16px; padding-left:20px; font-size:.85rem; color:var(--text-secondary); line-height:1.8;">
+        <li><strong>site_name</strong> — Site name or identifier</li>
+        <li><strong>asset_type_code</strong> — Asset type (e.g. WT, PV)</li>
+        <li><strong>manufacturer</strong> — Equipment manufacturer</li>
+        <li><strong>serial_number</strong> — Equipment serial number</li>
+        <li><strong>tag_name</strong> — Asset tag (e.g. WR-01-GBOX)</li>
+        <li><strong>case_title</strong> — Short title for the case</li>
+        <li><strong>case_description</strong> — Detailed description</li>
+        <li><strong>symptoms</strong> — Symptom text entries separated by pipes</li>
+        <li><strong>symptom_tags</strong> — Symptom tags separated by pipes</li>
+        <li><strong>severity</strong> — minor, moderate, or severe</li>
+        <li><strong>priority</strong> — low, medium, high, or critical</li>
+        <li><strong>status</strong> — open, in_progress, resolved, or closed</li>
+        <li><strong>reported_by</strong> — Person who reported the issue</li>
+        <li><strong>reported_date</strong> — Date in YYYY-MM-DD format</li>
+        <li><strong>resolution_text</strong> — Resolution summary (if resolved)</li>
+        <li><strong>action_taken</strong> — Specific action taken</li>
+        <li><strong>parts_used</strong> — Parts used in resolution</li>
+      </ul>
+
+      <p style="margin-top:16px; font-size:.85rem;">
+        <a href="/import/export/cases" class="btn btn--sm btn--outline">&#8682; Download Template CSV</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

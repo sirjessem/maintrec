@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}New Asset — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>New Asset</h1>
+</div>
+
+<div class="card" style="max-width:800px;">
+    <form method="POST" action="/assets/new">
+
+        <div class="grid-2col">
+            <div>
+                {# Site #}
+                {% if sites %}
+                <div class="form-group">
+                    <label for="site_id">Site *</label>
+                    <select id="site_id" name="site_id" required>
+                        <option value="">— Select Site —</option>
+                        {% for s in sites %}
+                            <option value="{{ s.id }}">{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {# Asset Type #}
+                {% if asset_types %}
+                <div class="form-group">
+                    <label for="asset_type_id">Asset Type *</label>
+                    <select id="asset_type_id" name="asset_type_id" required>
+                        <option value="">— Select Type —</option>
+                        {% for t in asset_types %}
+                            <option value="{{ t.id }}">{{ t.display_name }} ({{ t.code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                {# Tag Name #}
+                <div class="form-group">
+                    <label for="tag_name">Tag Name *</label>
+                    <input type="text" id="tag_name" name="tag_name" required placeholder="e.g. WT-01">
+                </div>
+
+                {# Serial Number #}
+                <div class="form-group">
+                    <label for="serial_number">Serial Number</label>
+                    <input type="text" id="serial_number" name="serial_number" placeholder="S/N on the plate">
+                </div>
+            </div>
+
+            <div>
+                {# Status #}
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="active">Active</option>
+                        <option value="decommissioned">Decommissioned</option>
+                        <option value="under_repair">Under Repair</option>
+                    </select>
+                </div>
+
+                {# Attributes (JSON) #}
+                <div class="form-group">
+                    <label for="attributes">Attributes (JSON)</label>
+                    <textarea id="attributes" name="attributes" rows="6" placeholder='{"model": "...", "rated_power_kw": 4200}'></textarea>
+                    <span class="help-text">Optional key-value attributes stored as JSON.</span>
+                </div>
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border); margin:20px 0;">
+
+        <div class="btn-group">
+            <button type="submit" class="btn btn--primary">Create Asset</button>
+            <a href="/assets" class="btn btn--outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

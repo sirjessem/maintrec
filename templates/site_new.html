@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}New Site — MaintRec{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>New Site</h1>
+</div>
+
+<div class="card" style="max-width:640px;">
+    <form method="POST" action="/sites/new">
+        <div class="form-group">
+            <label for="name">Site Name *</label>
+            <input type="text" id="name" name="name" required placeholder="e.g. Plant Alpha">
+        </div>
+        <div class="form-group">
+            <label for="location">Location</label>
+            <textarea id="location" name="location" rows="3" placeholder="City, State / Country or GPS coordinates"></textarea>
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn--primary">Create Site</button>
+            <a href="/sites" class="btn btn--outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
